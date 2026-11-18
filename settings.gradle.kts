@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "StairSteps"
 include(":app")
+include(":core")
  
