@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">StairSteps</string>
+    <string name="new_game">Nueva partida</string>
+    <string name="play_round">Jugar ronda</string>
+    <string name="play_all">Jugar hasta el final</string>
 </resources>
