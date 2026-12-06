@@ -31,12 +31,20 @@ abstract class Agent(val name: String) {
      *
      * @param myIndex posición de este agente en las listas (0, 1, 2 o 3)
      * @param choices número que eligió cada jugador en esta ronda
-     * @param steps escalones que subió (o bajó, si es negativo) cada jugador al moverse,
-     *              sin contar las casillas especiales
+     * @param steps escalones que subió cada jugador al moverse (0 si coincidió de número o repitió),
+     *              sin contar el escalón compartido ni las casillas especiales
      * @param scores escalón en el que está cada jugador al acabar la ronda
      */
     open fun onRoundResult(myIndex: Int, choices: List<Int>, steps: List<Int>, scores: List<Int>) {
         // Por defecto no hace nada
+    }
+
+    /**
+     * Texto opcional con lo que ha aprendido el agente, para el informe del torneo.
+     * Por defecto no dice nada; los agentes que aprenden (como Exp3Agent) lo sobrescriben.
+     */
+    open fun summary(): String {
+        return ""
     }
 
     companion object {

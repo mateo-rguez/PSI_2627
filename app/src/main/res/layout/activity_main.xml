@@ -123,6 +123,13 @@
             android:text="@string/play_all" />
     </LinearLayout>
 
+    <!-- Botón para ir a la pantalla del torneo -->
+    <Button
+        android:id="@+id/tournamentButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/tournament" />
+
     <!-- Consola de logs -->
     <ScrollView
         android:id="@+id/logScroll"

@@ -2,32 +2,13 @@ package com.psi.stairsteps
 
 import com.psi.stairsteps.agents.Agent
 
-/** Escalones necesarios para ganar (en JADE: "score > 19"). */
-const val STEPS_TO_WIN = 20
-
-/** Máximo de rondas por si nadie llega nunca arriba. */
-const val MAX_ROUNDS = 50
-
-/** Escalones que baja quien coincide con otro jugador. */
-const val COLLISION_PENALTY = 1
-
-/** Si eliges el mismo número estas rondas seguidas, esa ronda no subes. */
-const val REPEAT_LIMIT = 3
-
-/** Escalones que se retrocede al activarse una casilla especial. */
-const val SQUARE_EFFECT = 3
-
-/** Casillas trampa: quien termina aquí retrocede SQUARE_EFFECT escalones. */
-val TRAP_SQUARES = listOf(8, 16)
-
-/** Casillas anti-líder: si alguien termina aquí, el líder retrocede SQUARE_EFFECT escalones. */
-val LEADER_SQUARES = listOf(6, 13)
+// Las reglas (escalones para ganar, penalizaciones, casillas...) están en Rules.kt
 
 /**
  * Regla básica: cada jugador sube tantos escalones como el número que eligió,
- * pero SOLO si nadie más eligió ese mismo número. Si coincide con alguien, baja COLLISION_PENALTY.
+ * pero SOLO si nadie más eligió ese mismo número. Si coincide con alguien, se queda quieto.
  *
- * Ejemplo: choices = [1, 1, 3, 5]  ->  resultado = [-1, -1, 3, 5]
+ * Ejemplo: choices = [1, 1, 3, 5]  ->  resultado = [0, 0, 3, 5]
  *
  * (Sustituye a la tabla payoff() del MainAgent de JADE.)
  */
@@ -38,7 +19,7 @@ fun calculateSteps(choices: List<Int>): List<Int> {
         if (timesChosen == 1) {
             steps.add(choice)
         } else {
-            steps.add(-COLLISION_PENALTY)
+            steps.add(0)
         }
     }
     return steps
@@ -55,6 +36,12 @@ class Game(val players: List<Agent>) {
     /** Números que ha elegido cada jugador en las rondas anteriores (para la penalización por repetir). */
     val history = List(players.size) { mutableListOf<Int>() }
 
+    /** Estadísticas de la partida, por jugador (las usa el torneo). */
+    val numberMatches = MutableList(players.size) { 0 } // veces que eligió el mismo número que otro
+    val collisions = MutableList(players.size) { 0 }   // veces que acabó en el mismo escalón que otro
+    val trapsFallen = MutableList(players.size) { 0 }  // veces que cayó en una trampa
+    val leaderHits = MutableList(players.size) { 0 }   // veces que retrocedió por una casilla anti-líder
+
     /** Número de rondas jugadas. */
     var round = 0
 
@@ -63,6 +50,10 @@ class Game(val players: List<Agent>) {
         for (i in scores.indices) {
             scores[i] = 0
             history[i].clear()
+            numberMatches[i] = 0
+            collisions[i] = 0
+            trapsFallen[i] = 0
+            leaderHits[i] = 0
         }
         round = 0
         for (player in players) {
@@ -86,58 +77,87 @@ class Game(val players: List<Agent>) {
             history[i].add(choice)
         }
 
-        // 2. Calculamos cuánto sube (o baja, si coincide con alguien) cada uno
+        // 2. Calculamos cuánto sube cada uno (0 si su número coincide con el de otro)
         val steps = calculateSteps(choices).toMutableList()
 
-        // 3. Penalización por repetir: si es la REPEAT_LIMIT-ésima vez seguida con el mismo número, no sube
+        // 3. Penalización por repetir: si es la Rules.repeatLimit-ésima vez seguida con el mismo número, no sube
         val repeated = MutableList(players.size) { false }
         for (i in players.indices) {
-            val lastChoices = history[i].takeLast(REPEAT_LIMIT)
-            val allTheSame = lastChoices.size == REPEAT_LIMIT && lastChoices.all { it == choices[i] }
+            val lastChoices = history[i].takeLast(Rules.repeatLimit)
+            val allTheSame = lastChoices.size == Rules.repeatLimit && lastChoices.all { it == choices[i] }
             if (allTheSame && steps[i] > 0) {
                 steps[i] = 0
                 repeated[i] = true
             }
         }
 
-        // 4. Movemos a cada jugador (nadie baja de 0)
+        // 4. Movemos a cada jugador
         val before = scores.toList()
         for (i in players.indices) {
-            scores[i] = maxOf(0, scores[i] + steps[i])
+            scores[i] = scores[i] + steps[i]
+            if (choices.count { it == choices[i] } > 1) {
+                numberMatches[i]++
+            }
         }
 
         // Texto de la ronda, una línea por jugador. Por ejemplo:
-        //    Random1: eligió 5 y sube 5 → va por 12
-        //    Random2: eligió 3, coincide con otro, baja 1 → va por 7
+        //    Random-1: eligió 5 y sube 5 → va por 12
+        //    Random-2: eligió 3, coincide con otro, no sube → va por 7
         for (i in players.indices) {
             text += "\n${players[i].name}: eligió ${choices[i]}"
             if (repeated[i]) {
-                text += " por $REPEAT_LIMIT.ª vez seguida, no sube"
+                text += " por ${Rules.repeatLimit}.ª vez seguida, no sube"
             } else if (steps[i] > 0) {
                 text += " y sube ${steps[i]}"
             } else {
-                text += ", coincide con otro, baja $COLLISION_PENALTY"
+                text += ", coincide con otro, no sube"
             }
             text += " → va por ${scores[i]}"
         }
 
-        // Las casillas especiales se miran con la posición justo después de moverse,
-        // y solo para quien ha cambiado de escalón en esta ronda (así no se encadenan).
+        // Todo lo que viene ahora (escalón compartido y casillas especiales) se mira con la posición
+        // justo después de moverse. Así los efectos no se encadenan: si bajas a una trampa, no pasa nada más.
         val afterMove = scores.toList()
 
-        // 5. Casillas trampa: quien cae en una retrocede
+        // 5. Escalón compartido: si dos o más acaban en el mismo escalón, bajan todos Rules.collisionPenalty.
+        //    Solo cuenta si alguno de ellos se ha movido en esta ronda (si ya estaban juntos y nadie se movió, no pasa nada).
+        //    El escalón 0 (la salida) y la meta no cuentan.
         for (i in players.indices) {
-            if (afterMove[i] != before[i] && afterMove[i] in TRAP_SQUARES) {
-                scores[i] = maxOf(0, scores[i] - SQUARE_EFFECT)
-                text += "\n¡${players[i].name} cae en una trampa! Retrocede $SQUARE_EFFECT → va por ${scores[i]}"
+            val step = afterMove[i]
+            if (step == 0 || step >= Rules.stepsToWin) {
+                continue
+            }
+            var sharesStep = false
+            var someoneMoved = afterMove[i] != before[i]
+            for (j in players.indices) {
+                if (j != i && afterMove[j] == step) {
+                    sharesStep = true
+                    if (afterMove[j] != before[j]) {
+                        someoneMoved = true
+                    }
+                }
+            }
+            if (sharesStep && someoneMoved) {
+                scores[i] = maxOf(0, scores[i] - Rules.collisionPenalty)
+                collisions[i]++
+                text += "\n¡${players[i].name} comparte el escalón $step! Baja ${Rules.collisionPenalty} → va por ${scores[i]}"
             }
         }
 
-        // 6. Casillas anti-líder: si alguien que no es el líder cae en una, el líder retrocede
+        // 6. Casillas trampa: quien cae en una retrocede
+        for (i in players.indices) {
+            if (afterMove[i] != before[i] && afterMove[i] in Rules.trapSquares) {
+                scores[i] = maxOf(0, scores[i] - Rules.squareEffect)
+                trapsFallen[i]++
+                text += "\n¡${players[i].name} cae en una trampa! Retrocede ${Rules.squareEffect} → va por ${scores[i]}"
+            }
+        }
+
+        // 7. Casillas anti-líder: si alguien que no es el líder cae en una, el líder retrocede
         val best = afterMove.max()
         val landers = mutableListOf<String>()
         for (i in players.indices) {
-            if (afterMove[i] != before[i] && afterMove[i] in LEADER_SQUARES && afterMove[i] < best) {
+            if (afterMove[i] != before[i] && afterMove[i] in Rules.leaderSquares && afterMove[i] < best) {
                 landers.add(players[i].name)
             }
         }
@@ -145,13 +165,14 @@ class Game(val players: List<Agent>) {
             text += "\n${landers.joinToString(", ")} cae en una casilla anti-líder"
             for (i in players.indices) {
                 if (afterMove[i] == best) {
-                    scores[i] = maxOf(0, scores[i] - SQUARE_EFFECT)
-                    text += "\n${players[i].name} (líder) retrocede $SQUARE_EFFECT → va por ${scores[i]}"
+                    scores[i] = maxOf(0, scores[i] - Rules.squareEffect)
+                    leaderHits[i]++
+                    text += "\n${players[i].name} (líder) retrocede ${Rules.squareEffect} → va por ${scores[i]}"
                 }
             }
         }
 
-        // 7. Avisamos a todos los agentes del resultado
+        // 8. Avisamos a todos los agentes del resultado
         for (i in players.indices) {
             players[i].onRoundResult(i, choices, steps, scores.toList())
         }
@@ -161,7 +182,7 @@ class Game(val players: List<Agent>) {
 
     /** La partida acaba si alguien llega arriba o se alcanza el máximo de rondas. */
     fun isOver(): Boolean {
-        return scores.max() >= STEPS_TO_WIN || round >= MAX_ROUNDS
+        return scores.max() >= Rules.stepsToWin || round >= Rules.maxRounds
     }
 
     /** Devuelve el nombre del ganador (o ganadores, si hay empate). */

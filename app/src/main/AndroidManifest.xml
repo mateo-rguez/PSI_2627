@@ -21,6 +21,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Pantalla del torneo: se abre desde el botón "Torneo" de la pantalla principal -->
+        <activity
+            android:name=".TournamentActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>

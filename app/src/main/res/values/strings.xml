@@ -4,4 +4,7 @@
     <string name="play_round">Jugar ronda</string>
     <string name="play_all">Jugar hasta el final</string>
     <string name="choose_players">Jugadores (elige y pulsa Nueva partida):</string>
+    <string name="tournament">Torneo (muchas partidas y estadísticas)</string>
+    <string name="play_tournament">Jugar torneo</string>
+    <string name="reset_rules">Restaurar reglas</string>
 </resources>
