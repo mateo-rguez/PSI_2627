@@ -3,4 +3,5 @@
     <string name="new_game">Nueva partida</string>
     <string name="play_round">Jugar ronda</string>
     <string name="play_all">Jugar hasta el final</string>
+    <string name="choose_players">Jugadores (elige y pulsa Nueva partida):</string>
 </resources>

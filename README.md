@@ -28,7 +28,11 @@ Las constantes `STEPS_TO_WIN` y `MAX_ROUNDS` están al principio de `Game.kt`.
    ```
 2. Si quieres que aprenda de las rondas anteriores, sobrescribe también
    `onRoundResult(myIndex, choices, steps)` y guarda lo que te interese.
-3. En `MainActivity.kt`, cambia uno de los `RandomAgent(...)` de la lista por `MiAgente("Mi agente")`.
+3. En `MainActivity.kt`, añade su nombre a la lista `agentTypes` y una línea en `createAgent()`:
+   ```kotlin
+   "MiAgente" -> MiAgente(name)
+   ```
+   Así aparecerá en los desplegables de la app para elegirlo como jugador.
 
 ## Ejecutar
 
