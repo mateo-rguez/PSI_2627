@@ -82,7 +82,11 @@ class MainActivity : AppCompatActivity() {
         log(
             "===== NUEVA PARTIDA =====\n" +
             "Jugadores: " + game.players.joinToString(", ") { it.name } + "\n" +
-            "Gana el primero en llegar a $STEPS_TO_WIN escalones"
+            "Gana el primero en llegar a $STEPS_TO_WIN escalones\n" +
+            "- Si coincides con otro jugador, bajas $COLLISION_PENALTY\n" +
+            "- Si repites número $REPEAT_LIMIT rondas seguidas, esa ronda no subes\n" +
+            "- Trampas (retrocedes $SQUARE_EFFECT): " + TRAP_SQUARES.joinToString(", ") + "\n" +
+            "- Anti-líder (el líder retrocede $SQUARE_EFFECT): " + LEADER_SQUARES.joinToString(", ")
         )
         updateStatus()
     }

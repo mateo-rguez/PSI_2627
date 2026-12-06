@@ -13,8 +13,13 @@ package com.psi.stairsteps.agents
  */
 abstract class Agent(val name: String) {
 
-    /** Equivale a responder al mensaje "Action": devuelve 1, 3 o 5. */
-    abstract fun chooseNumber(): Int
+    /**
+     * Equivale a responder al mensaje "Action": devuelve 1, 3 o 5.
+     *
+     * @param myIndex posición de este agente en las listas (0, 1, 2 o 3)
+     * @param scores escalón en el que está cada jugador antes de esta ronda
+     */
+    abstract fun chooseNumber(myIndex: Int, scores: List<Int>): Int
 
     /** Se llama al empezar una partida nueva. Útil para reiniciar lo que haya aprendido el agente. */
     open fun onNewGame() {
@@ -26,9 +31,11 @@ abstract class Agent(val name: String) {
      *
      * @param myIndex posición de este agente en las listas (0, 1, 2 o 3)
      * @param choices número que eligió cada jugador en esta ronda
-     * @param steps escalones que subió cada jugador en esta ronda
+     * @param steps escalones que subió (o bajó, si es negativo) cada jugador al moverse,
+     *              sin contar las casillas especiales
+     * @param scores escalón en el que está cada jugador al acabar la ronda
      */
-    open fun onRoundResult(myIndex: Int, choices: List<Int>, steps: List<Int>) {
+    open fun onRoundResult(myIndex: Int, choices: List<Int>, steps: List<Int>, scores: List<Int>) {
         // Por defecto no hace nada
     }
 

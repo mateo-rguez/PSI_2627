@@ -5,7 +5,7 @@ class OneThreeFiveAgent(name: String) : Agent(name) {
 
     var number: Int = 1
 
-    override fun chooseNumber(): Int {
+    override fun chooseNumber(myIndex: Int, scores: List<Int>): Int {
         number = when (number) {
             1 -> 3
             3 -> 5

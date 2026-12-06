@@ -1,9 +1,9 @@
 package com.psi.stairsteps.agents
 
-/** Agente que elige 1, 3. */
+/** Agente que elige siempre 3. */
 class ThreeAgent(name: String) : Agent(name) {
 
-    override fun chooseNumber(): Int {
+    override fun chooseNumber(myIndex: Int, scores: List<Int>): Int {
         return 3
     }
 }
