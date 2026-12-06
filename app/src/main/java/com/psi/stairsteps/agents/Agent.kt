@@ -40,6 +40,14 @@ abstract class Agent(val name: String) {
     }
 
     /**
+     * Activa o desactiva el aprendizaje. El torneo lo apaga en la fase de evaluación, para medir
+     * lo que el agente ha aprendido sin que siga cambiando. Los agentes que no aprenden lo ignoran.
+     */
+    open fun setTraining(on: Boolean) {
+        // Por defecto no hace nada
+    }
+
+    /**
      * Texto opcional con lo que ha aprendido el agente, para el informe del torneo.
      * Por defecto no dice nada; los agentes que aprenden (como Exp3Agent) lo sobrescriben.
      */

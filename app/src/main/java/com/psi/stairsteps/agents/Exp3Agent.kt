@@ -51,6 +51,13 @@ class Exp3Agent(name: String) : Agent(name) {
     /** Mi escalón al empezar la ronda, para calcular cuánto he subido o bajado. */
     private var scoreBefore = 0
 
+    /** Si es false, no cambia los pesos (el torneo lo apaga al evaluar). */
+    private var training = true
+
+    override fun setTraining(on: Boolean) {
+        training = on
+    }
+
     override fun onNewGame() {
         // Reiniciamos a los asesores (su historial de la partida), pero NO los pesos
         for (advisor in advisors) {
@@ -86,6 +93,10 @@ class Exp3Agent(name: String) : Agent(name) {
         // Todos los asesores se enteran de la ronda, para que su historial esté al día
         for (advisor in advisors) {
             advisor.onRoundResult(myIndex, choices, steps, scores)
+        }
+
+        if (!training) {
+            return // Evaluando: no tocamos los pesos
         }
 
         // Recompensa entre 0 y 1: 0 = lo peor posible (compartir escalón y además retroceder por una casilla),

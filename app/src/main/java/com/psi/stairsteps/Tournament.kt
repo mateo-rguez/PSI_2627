@@ -5,11 +5,32 @@ import com.psi.stairsteps.agents.Agent
 /**
  * Torneo: juega numGames partidas seguidas con los mismos agentes y devuelve un informe con estadísticas.
  *
- * Los agentes son LOS MISMOS objetos en todas las partidas: así los que aprenden (como EXP3)
+ * Los agentes son LOS MISMOS objetos en todas las partidas: así los que aprenden (como EXP3 o QLearning)
  * conservan lo aprendido de una partida a la siguiente.
+ *
+ * Si trainingGames > 0, primero se juegan esas partidas para que los agentes aprendan (no cuentan
+ * para las estadísticas) y después se apaga el aprendizaje y se juegan las numGames de evaluación.
+ * Así se mide lo aprendido de forma justa. Con trainingGames = 0 aprenden durante todo el torneo.
  */
-fun playTournament(players: List<Agent>, numGames: Int): String {
+fun playTournament(players: List<Agent>, numGames: Int, trainingGames: Int = 0): String {
     val game = Game(players)
+
+    // Fase de entrenamiento: solo jugar y aprender
+    if (trainingGames > 0) {
+        for (player in players) {
+            player.setTraining(true)
+        }
+        for (gameNumber in 1..trainingGames) {
+            game.reset()
+            while (!game.isOver()) {
+                game.playRound()
+            }
+        }
+        // Fase de evaluación: sin aprender
+        for (player in players) {
+            player.setTraining(false)
+        }
+    }
 
     // Contadores por jugador
     val wins = MutableList(players.size) { 0 }        // partidas ganadas en solitario
@@ -53,6 +74,10 @@ fun playTournament(players: List<Agent>, numGames: Int): String {
 
     // Informe
     var text = "===== RESULTADOS DEL TORNEO ($numGames partidas) =====\n"
+    if (trainingGames > 0) {
+        text += "(Antes se jugaron $trainingGames partidas de entrenamiento, que no cuentan aquí;\n" +
+            " durante estas $numGames partidas los agentes no aprenden.)\n"
+    }
     text += "Rondas por partida (media): ${oneDecimal(totalRounds.toDouble() / numGames)}\n"
     text += "Partidas que acabaron sin que nadie llegara a la meta: $gamesWithoutGoal\n"
     for (i in players.indices) {

@@ -7,4 +7,5 @@
     <string name="tournament">Torneo (muchas partidas y estadísticas)</string>
     <string name="play_tournament">Jugar torneo</string>
     <string name="reset_rules">Restaurar reglas</string>
+    <string name="forget_learning">Olvidar lo aprendido (QLearning)</string>
 </resources>

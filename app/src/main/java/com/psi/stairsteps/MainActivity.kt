@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.psi.stairsteps.agents.AGENT_TYPES
 import com.psi.stairsteps.agents.Agent
+import com.psi.stairsteps.agents.QLearningAgent
 import com.psi.stairsteps.agents.createAgent
 
 /**
@@ -63,7 +64,13 @@ class MainActivity : AppCompatActivity() {
         val players = mutableListOf<Agent>()
         for (i in spinners.indices) {
             val type = spinners[i].selectedItem.toString()
-            players.add(createAgent(type, type + "-" + (i + 1)))
+            val agent = createAgent(type, type + "-" + (i + 1))
+            // El agente Q-learning llega con lo aprendido en los torneos, y aquí solo juega (no aprende)
+            if (agent is QLearningAgent) {
+                agent.loadFromText(QTableStorage.load(this))
+                agent.setTraining(false)
+            }
+            players.add(agent)
         }
         game = Game(players)
         game.reset()

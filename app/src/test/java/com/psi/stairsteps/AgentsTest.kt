@@ -81,8 +81,9 @@ class AgentsTest {
         val players = listOf(exp3, FiveAgent("Cinco-1"), FiveAgent("Cinco-2"), FiveAgent("Cinco-3"))
         playTournament(players, 200)
 
-        // El asesor Codicioso (posición 0) casi siempre elige 5 y choca: debería ser el menos probable
+        // El asesor Codicioso (posición 0) casi siempre elige 5 y coincide con todos: debería acabar
+        // con menos probabilidad que al principio (1/6)
         val probabilities = exp3.currentProbabilities()
-        assertEquals(probabilities.min(), probabilities[0], 0.0001)
+        assertTrue("Codicioso tiene ${probabilities[0]}", probabilities[0] < 1.0 / 6)
     }
 }

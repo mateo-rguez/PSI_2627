@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.psi.stairsteps.agents.AGENT_TYPES
 import com.psi.stairsteps.agents.Agent
+import com.psi.stairsteps.agents.QLearningAgent
 import com.psi.stairsteps.agents.createAgent
 
 /**
@@ -24,6 +25,7 @@ class TournamentActivity : AppCompatActivity() {
 
     private lateinit var spinners: List<Spinner>
     private lateinit var numGamesInput: EditText
+    private lateinit var trainingGamesInput: EditText
     private lateinit var stepsToWinInput: EditText
     private lateinit var maxRoundsInput: EditText
     private lateinit var collisionPenaltyInput: EditText
@@ -49,6 +51,7 @@ class TournamentActivity : AppCompatActivity() {
         }
 
         numGamesInput = findViewById(R.id.numGamesInput)
+        trainingGamesInput = findViewById(R.id.trainingGamesInput)
         stepsToWinInput = findViewById(R.id.stepsToWinInput)
         maxRoundsInput = findViewById(R.id.maxRoundsInput)
         collisionPenaltyInput = findViewById(R.id.collisionPenaltyInput)
@@ -60,12 +63,17 @@ class TournamentActivity : AppCompatActivity() {
         pageScroll = findViewById(R.id.pageScroll)
 
         numGamesInput.setText("1000")
+        trainingGamesInput.setText("0")
         showRules()
 
         findViewById<Button>(R.id.playTournamentButton).setOnClickListener { playTournamentClicked() }
         findViewById<Button>(R.id.resetRulesButton).setOnClickListener {
             Rules.resetToDefaults()
             showRules()
+        }
+        findViewById<Button>(R.id.forgetButton).setOnClickListener {
+            QTableStorage.delete(this)
+            showResults("Se ha borrado lo aprendido por el agente QLearning: la próxima vez empezará de cero.")
         }
     }
 
@@ -83,6 +91,7 @@ class TournamentActivity : AppCompatActivity() {
     private fun playTournamentClicked() {
         // 1. Leemos los números. toIntOrNull() devuelve null si el texto no es un número.
         val numGames = numGamesInput.text.toString().toIntOrNull()
+        val trainingGames = trainingGamesInput.text.toString().toIntOrNull()
         val stepsToWin = stepsToWinInput.text.toString().toIntOrNull()
         val maxRounds = maxRoundsInput.text.toString().toIntOrNull()
         val collisionPenalty = collisionPenaltyInput.text.toString().toIntOrNull()
@@ -91,6 +100,10 @@ class TournamentActivity : AppCompatActivity() {
 
         if (numGames == null || numGames < 1 || numGames > MAX_GAMES) {
             showResults("El número de partidas tiene que estar entre 1 y $MAX_GAMES.")
+            return
+        }
+        if (trainingGames == null || trainingGames < 0 || trainingGames > MAX_GAMES) {
+            showResults("Las partidas de entrenamiento tienen que estar entre 0 y $MAX_GAMES.")
             return
         }
         if (stepsToWin == null || stepsToWin < 1 || maxRounds == null || maxRounds < 1 ||
@@ -114,18 +127,34 @@ class TournamentActivity : AppCompatActivity() {
         val players = mutableListOf<Agent>()
         for (i in spinners.indices) {
             val type = spinners[i].selectedItem.toString()
-            players.add(createAgent(type, type + "-" + (i + 1)))
+            val agent = createAgent(type, type + "-" + (i + 1))
+            // Los agentes Q-learning empiezan con lo que se aprendió en torneos anteriores
+            if (agent is QLearningAgent) {
+                agent.loadFromText(QTableStorage.load(this))
+            }
+            players.add(agent)
         }
 
-        // 4. Jugamos y mostramos el informe
+        // 4. Jugamos
         val startTime = System.currentTimeMillis()
-        val report = playTournament(players, numGames)
+        val report = playTournament(players, numGames, trainingGames)
         val seconds = (System.currentTimeMillis() - startTime) / 1000.0
+
+        // 5. Guardamos lo aprendido por el primer agente Q-learning de la mesa (si hay alguno)
+        var savedText = ""
+        for (player in players) {
+            if (player is QLearningAgent) {
+                QTableStorage.save(this, player.tableToText())
+                savedText = "\nSe ha guardado lo aprendido por ${player.name} " +
+                    "(${player.gamesTrained} partidas entrenadas en total)."
+                break
+            }
+        }
 
         showResults(
             "Jugadores: " + players.joinToString(", ") { it.name } + "\n" +
             Rules.describe() + "\n\n" +
-            report + "\n" +
+            report + savedText + "\n" +
             "(Tiempo: $seconds s)"
         )
     }

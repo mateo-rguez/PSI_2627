@@ -33,6 +33,7 @@ Cada agente está entero en su archivo (aunque eso repita algo de código), para
 | Posicional | `PositionalAgent.kt` | Mira el tablero: busca la meta y las casillas anti-líder, evita las trampas |
 | Saboteador | `SaboteurAgent.kt` | Si el líder se escapa, copia su número favorito para chocar con él |
 | EXP3 | `Exp3Agent.kt` | **Aprende**: sigue a los demás agentes como "asesores" y da más peso a los que le funcionan |
+| QLearning | `QLearningAgent.kt` | **Aprende desde cero** (aprendizaje por refuerzo): una tabla con lo que vale cada número en cada situación |
 
 ### EXP3 en una frase
 
@@ -40,6 +41,20 @@ Tiene un equipo de asesores (los agentes de arriba), cada uno con un peso. En ca
 hace caso (los de más peso salen más), mira cuánto ha subido y premia al asesor que eligió. Los pesos se
 conservan entre partidas, así que en un torneo va aprendiendo qué funciona contra esos rivales. Es un
 *multi-armed bandit*; los detalles están comentados en `Exp3Agent.kt`.
+
+### Q-learning en pocas frases
+
+El agente guarda una **tabla Q**: para cada situación (distancia al líder, número que no puede repetir,
+a dónde le lleva cada número y qué eligieron los rivales la ronda anterior) guarda cuánto vale elegir 1, 3 o 5.
+Tras cada ronda corrige la tabla con la fórmula
+`Q += α · (recompensa + γ · mejor Q siguiente − Q)`: la recompensa son los escalones ganados, más +10 si gana
+la partida o −5 si gana otro. A veces elige al azar para explorar (del 30 % al 5 % según entrena).
+Si hay varios QLearning en la misma mesa aprendiendo a la vez, cada uno con su tabla, eso es MARL
+("Independent Q-Learning"). Los detalles están comentados en `QLearningAgent.kt`.
+
+**Lo aprendido se guarda en el móvil** (`QTableStorage.kt`): al acabar un torneo se guarda la tabla del
+primer QLearning de la mesa, y los QLearning de cualquier partida o torneo posterior empiezan con ella.
+En la partida normal el QLearning solo juega (no aprende). El botón **Olvidar lo aprendido** lo borra.
 
 ## Torneo
 
@@ -51,6 +66,10 @@ pulsar **Jugar torneo** salen, para cada agente:
 - en EXP3, qué asesores ha acabado prefiriendo.
 
 Los mismos agentes juegan todas las partidas, así que los que aprenden conservan lo aprendido.
+
+**Entrenar y luego evaluar**: si pones *Partidas de entrenamiento* mayor que 0, primero se juegan esas
+partidas aprendiendo y luego el *Número de partidas* con el aprendizaje apagado; las estadísticas salen solo
+de esta segunda fase. Es la forma justa de medir lo aprendido. Con 0, los agentes aprenden durante todo el torneo.
 El código está en `Tournament.kt` (cálculo) y `TournamentActivity.kt` (pantalla).
 
 ## Archivos importantes (`app/src/main/java/com/psi/stairsteps/`)
@@ -63,9 +82,10 @@ El código está en `Tournament.kt` (cálculo) y `TournamentActivity.kt` (pantal
 | `Rules.kt` | Reglas configurables | — |
 | `Game.kt` | Desarrollo de la partida | `MainAgent.java` |
 | `Tournament.kt` | Juega muchas partidas y calcula estadísticas | — |
+| `QTableStorage.kt` | Guarda en el móvil lo aprendido por el agente QLearning | — |
 | `MainActivity.kt` + `res/layout/activity_main.xml` | Pantalla de partida con consola y botones | `GUI.java` |
 | `TournamentActivity.kt` + `res/layout/activity_tournament.xml` | Pantalla de torneo | — |
-| `app/src/test/.../GameTest.kt`, `AgentsTest.kt` | Tests de las reglas y de los agentes | — |
+| `app/src/test/.../GameTest.kt`, `AgentsTest.kt`, `QLearningTest.kt` | Tests de las reglas y de los agentes | — |
 
 
 ## Cómo añadir un agente nuevo

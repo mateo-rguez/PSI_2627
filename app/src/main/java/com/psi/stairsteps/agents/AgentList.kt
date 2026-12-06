@@ -20,6 +20,7 @@ val AGENT_TYPES = listOf(
     "Posicional",
     "Saboteador",
     "EXP3",
+    "QLearning",
 )
 
 /** Crea un agente a partir del tipo elegido en el desplegable. */
@@ -35,6 +36,7 @@ fun createAgent(type: String, name: String): Agent {
         "Posicional" -> PositionalAgent(name)
         "Saboteador" -> SaboteurAgent(name)
         "EXP3" -> Exp3Agent(name)
+        "QLearning" -> QLearningAgent(name)
         else -> RandomAgent(name)
     }
 }
